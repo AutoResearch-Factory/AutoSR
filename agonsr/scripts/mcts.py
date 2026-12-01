@@ -134,6 +134,13 @@ def _save_state(run_dir: Path, state: dict) -> None:
             os.close(fd)
             raise
         with f:
+            # mkstemp creates the file 0600 whatever the umask says, and the
+            # rename carries that onto state.json. The tree should be as
+            # readable as the files beside it, so give it the mode a plain
+            # open would.
+            umask = os.umask(0)
+            os.umask(umask)
+            os.fchmod(f.fileno(), 0o666 & ~umask)
             f.write(payload)
             f.flush()
             os.fsync(f.fileno())
